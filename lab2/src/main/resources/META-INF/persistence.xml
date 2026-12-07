@@ -7,7 +7,8 @@
 
     <persistence-unit name="WorkerPU" transaction-type="JTA">
         <jta-data-source>java:/jboss/datasources/PointsDS</jta-data-source>
-
+        <class>itmo.is.lab2.model.AppUser</class>
+        <class>itmo.is.lab2.model.ImportHistory</class>
         <class>itmo.is.lab2.model.Location</class>
         <class>itmo.is.lab2.model.Address</class>
         <class>itmo.is.lab2.model.Coordinates</class>

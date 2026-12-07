@@ -9,6 +9,7 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.ext.ExceptionMapper;
 import javax.ws.rs.ext.Provider;
+import java.sql.SQLException;
 import java.util.Collections;
 
 @Provider
@@ -27,6 +28,13 @@ public class GlobalExceptionMapper implements ExceptionMapper<Throwable> {
 
         if (root instanceof ConstraintViolationException) {
             return new ValidationExceptionMapper().toResponse((ConstraintViolationException) root);
+        }
+
+        if (isSerializationFailure(ex)) {
+            return Response.status(Response.Status.CONFLICT)
+                    .type(MediaType.APPLICATION_JSON)
+                    .entity(new ErrorResponse("Конфликт параллельной транзакции (SQLSTATE 40001): данные изменены другим пользователем, повторите запрос", Collections.emptyList()))
+                    .build();
         }
 
         if (ex instanceof ProcessingException) {
@@ -64,7 +72,21 @@ public class GlobalExceptionMapper implements ExceptionMapper<Throwable> {
                 .build();
     }
 
-    private Throwable unwrap(Throwable t) {
+    public static boolean isSerializationFailure(Throwable t) {
+        Throwable cur = t;
+        while (cur != null) {
+            if (cur instanceof SQLException && "40001".equals(((SQLException) cur).getSQLState())) {
+                return true;
+            }
+            if (cur.getMessage() != null && cur.getMessage().contains("could not serialize access")) {
+                return true;
+            }
+            cur = cur.getCause() != cur ? cur.getCause() : null;
+        }
+        return false;
+    }
+
+    public static Throwable unwrap(Throwable t) {
         Throwable cur = t;
         while (cur.getCause() != null && cur.getCause() != cur) {
             if (cur instanceof AppException || cur instanceof ConstraintViolationException) {

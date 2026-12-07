@@ -35,20 +35,31 @@ public class WorkerService {
         }
         return w;
     }
-
+    @Inject private IsolationService isolationService;
     public Worker createWorker(WorkerRequest req) {
+        isolationService.applyCurrentIsolation();
+        String trimmedName = req.getName().trim();
+        if (workerRepo.existsByName(trimmedName)) {
+            throw new AppException(Status.CONFLICT, "Сотрудник с именем '" + trimmedName + "' уже существует");
+        }
         Worker w = new Worker();
         applyRequest(w, req);
         return workerRepo.save(w);
     }
 
     public Worker updateWorker(Long id, WorkerRequest req) {
+        isolationService.applyCurrentIsolation();
         Worker w = getWorkerById(id);
+        String trimmedName = req.getName().trim();
+        if (workerRepo.existsByNameAndIdNot(trimmedName, id)) {
+            throw new AppException(Status.CONFLICT, "Сотрудник с именем '" + trimmedName + "' уже существует");
+        }
         applyRequest(w, req);
         return workerRepo.update(w);
     }
 
     public void deleteWorker(Long id) {
+        isolationService.applyCurrentIsolation();
         Worker w = getWorkerById(id);
         workerRepo.delete(w);
     }

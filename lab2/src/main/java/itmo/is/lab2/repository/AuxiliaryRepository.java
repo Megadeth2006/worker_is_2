@@ -82,4 +82,16 @@ public class AuxiliaryRepository {
         return em.createQuery("SELECT COUNT(w) FROM Worker w WHERE w.person.id = :id", Long.class)
                 .setParameter("id", personId).getSingleResult();
     }
+
+    public boolean existsOrganizationByFullName(String fullName) {
+        Long cnt = em.createQuery("SELECT COUNT(o) FROM Organization o WHERE LOWER(o.fullName) = LOWER(:fn)", Long.class)
+                .setParameter("fn", fullName).getSingleResult();
+        return cnt > 0;
+    }
+
+    public boolean existsOrganizationByFullNameAndIdNot(String fullName, Long id) {
+        Long cnt = em.createQuery("SELECT COUNT(o) FROM Organization o WHERE LOWER(o.fullName) = LOWER(:fn) AND o.id <> :id", Long.class)
+                .setParameter("fn", fullName).setParameter("id", id).getSingleResult();
+        return cnt > 0;
+    }
 }

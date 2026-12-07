@@ -80,6 +80,18 @@ public class WorkerRepository {
         return new PageResponse<>(content, page, size, total);
     }
 
+    public boolean existsByName(String name) {
+        Long cnt = em.createQuery("SELECT COUNT(w) FROM Worker w WHERE LOWER(w.name) = LOWER(:name)", Long.class)
+                .setParameter("name", name).getSingleResult();
+        return cnt > 0;
+    }
+
+    public boolean existsByNameAndIdNot(String name, Long id) {
+        Long cnt = em.createQuery("SELECT COUNT(w) FROM Worker w WHERE LOWER(w.name) = LOWER(:name) AND w.id <> :id", Long.class)
+                .setParameter("name", name).setParameter("id", id).getSingleResult();
+        return cnt > 0;
+    }
+
     private List<Predicate> buildPredicates(
             CriteriaBuilder cb,
             Root<Worker> root,

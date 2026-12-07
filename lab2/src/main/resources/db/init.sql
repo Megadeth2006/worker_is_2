@@ -1,3 +1,26 @@
+CREATE TABLE IF NOT EXISTS app_user (
+    id BIGSERIAL PRIMARY KEY,
+    username VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS import_history (
+    id BIGSERIAL PRIMARY KEY,
+    status VARCHAR(50) NOT NULL,
+    user_id BIGINT NOT NULL REFERENCES app_user(id) ON DELETE RESTRICT,
+    added_count INTEGER,
+    error_message VARCHAR(2000),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Тестовые пользователи (два админа для JMeter и один обычный юзер)
+INSERT INTO app_user (username, password_hash, role) VALUES
+    ('admin', 'admin', 'ADMIN'),
+    ('admin2', 'admin2', 'ADMIN'),
+    ('user', 'user', 'USER')
+ON CONFLICT (username) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS location (
     id BIGSERIAL PRIMARY KEY,
     x BIGINT NOT NULL,

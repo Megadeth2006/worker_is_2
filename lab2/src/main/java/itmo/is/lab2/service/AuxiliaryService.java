@@ -117,13 +117,29 @@ public class AuxiliaryService {
         if (o == null) throw new AppException(Status.NOT_FOUND, "Организация с ID " + id + " не найдена");
         return o;
     }
+    @Inject private IsolationService isolationService;
     public Organization createOrganization(OrganizationRequest req) {
+        isolationService.applyCurrentIsolation();
+        if (req.getFullName() != null && !req.getFullName().isBlank()) {
+            String fn = req.getFullName().trim();
+            if (repo.existsOrganizationByFullName(fn)) {
+                throw new AppException(Status.CONFLICT, "Организация с названием '" + fn + "' уже существует");
+            }
+        }
         Organization o = new Organization();
         applyOrganization(o, req);
         return repo.saveOrganization(o);
     }
+
     public Organization updateOrganization(Long id, OrganizationRequest req) {
+        isolationService.applyCurrentIsolation();
         Organization o = getOrganization(id);
+        if (req.getFullName() != null && !req.getFullName().isBlank()) {
+            String fn = req.getFullName().trim();
+            if (repo.existsOrganizationByFullNameAndIdNot(fn, id)) {
+                throw new AppException(Status.CONFLICT, "Организация с названием '" + fn + "' уже существует");
+            }
+        }
         applyOrganization(o, req);
         return repo.updateOrganization(o);
     }
