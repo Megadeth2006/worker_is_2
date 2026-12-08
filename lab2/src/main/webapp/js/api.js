@@ -1,13 +1,37 @@
 const BASE_PATH = window.location.pathname.replace(/\/index\.html$/, '').replace(/\/$/, '');
 const API = BASE_PATH + '/api';
+const AUTH_KEY = 'lab2_auth';
 
 const modals = {};
 
+function getAuth() {
+    try {
+        const raw = localStorage.getItem(AUTH_KEY);
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+function setAuth(authObj) {
+    localStorage.setItem(AUTH_KEY, JSON.stringify(authObj));
+}
+
+function clearAuth() {
+    localStorage.removeItem(AUTH_KEY);
+}
+
 async function apiFetch(url, options = {}) {
-    const res = await fetch(API + url, {
-        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-        ...options
-    });
+    const auth = getAuth();
+    const headers = {
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+    };
+    if (auth && auth.token) {
+        headers['Authorization'] = 'Bearer ' + auth.token;
+    }
+
+    const res = await fetch(API + url, { ...options, headers });
     if (res.status === 204) return null;
 
     const text = await res.text();
@@ -16,6 +40,11 @@ async function apiFetch(url, options = {}) {
         data = text ? JSON.parse(text) : null;
     } catch {
         data = { error: text };
+    }
+
+    if (res.status === 401 && !url.startsWith('/auth/')) {
+        clearAuth();
+        if (typeof renderAuthState === 'function') renderAuthState();
     }
 
     if (!res.ok) {
@@ -37,7 +66,6 @@ function escapeHtml(str) {
 
 function formatDate(val) {
     if (!val) return '—';
-    // Убираем суффикс [UTC], который иногда добавляет JSON-B (Yasson)
     const cleaned = typeof val === 'string' ? val.replace(/\[.*\]$/, '') : val;
     const d = new Date(cleaned);
     return isNaN(d.getTime()) ? escapeHtml(val) : d.toLocaleString('ru-RU');
@@ -51,7 +79,7 @@ function showToast(msg, type = 'success') {
     el.innerHTML = `<div class="d-flex"><div class="toast-body">${escapeHtml(msg)}</div>
         <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
     container.appendChild(el);
-    const toast = new bootstrap.Toast(el, { delay: 3500 });
+    const toast = new bootstrap.Toast(el, { delay: 4000 });
     toast.show();
     el.addEventListener('hidden.bs.toast', () => el.remove());
 }

@@ -1,6 +1,9 @@
 # Информационная система для управления объектами (Лабораторная работа №2)
 ### Вариант: json
 
+psql -h pg -d studs
+psql -h pg -d studs -f init.sql
+
 проброс портов:
 ssh -p 2222 sxxxxxxx@se.ifmo.ru -L yyyyy:helios.cs.ifmo.ru:yyyyy
 

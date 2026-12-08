@@ -26,6 +26,9 @@ public class AuthFilter implements ContainerRequestFilter {
     public void filter(ContainerRequestContext ctx) {
         if ("OPTIONS".equalsIgnoreCase(ctx.getMethod())) return;
         String path = ctx.getUriInfo().getPath();
+        if (path.startsWith("/")) {
+            path = path.substring(1);
+        }
         if (path.startsWith("auth/") || path.equals("ping")) return;
 
         try {

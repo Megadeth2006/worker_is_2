@@ -1,0 +1,28 @@
+[
+  {
+    "name": "JMeter Worker 1",
+    "salary": 110000,
+    "rating": 6,
+    "position": "MANAGER",
+    "status": "HIRED",
+    "coordinates": { "x": 11.5, "y": 22.0 },
+    "organization": {
+      "fullName": "JMeter Org 1",
+      "type": "COMMERCIAL",
+      "annualTurnover": 3000000,
+      "employeesCount": 50,
+      "officialAddress": {
+        "zipCode": "101000",
+        "town": { "x": 1, "y": 2.0, "z": 3.0, "name": "Москва" }
+      },
+      "postalAddress": null
+    },
+    "person": {
+      "eyeColor": "BLUE",
+      "hairColor": null,
+      "weight": 74.0,
+      "nationality": "USA",
+      "location": { "x": 4, "y": 5.0, "z": 6.0, "name": "Офис" }
+    }
+  }
+]

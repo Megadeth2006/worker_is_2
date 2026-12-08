@@ -17,19 +17,42 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     updateSortIcons();
-    loadAllAux();
-    loadWorkers();
+    renderAuthState();
     connectWebSocket();
 });
 
+function renderAuthState() {
+    const auth = getAuth();
+    const isLoggedIn = !!(auth && auth.token);
+
+    document.getElementById('authScreen').classList.toggle('d-none', isLoggedIn);
+    document.getElementById('appContainer').classList.toggle('d-none', !isLoggedIn);
+    document.getElementById('mainNavMenu').classList.toggle('d-none', !isLoggedIn);
+    document.getElementById('userControls').classList.toggle('d-none', !isLoggedIn);
+
+    if (isLoggedIn) {
+        document.getElementById('currentUserBadge').textContent = `${auth.username} (${auth.role})`;
+        const isAdmin = auth.role === 'ADMIN';
+        document.getElementById('adminIsolationBox').classList.toggle('d-none', !isAdmin);
+
+        loadAllAux();
+        loadWorkers();
+        loadIsolationLevel();
+        loadImportHistory();
+    }
+}
+
 function switchSection(name) {
-    ['workers', 'aux', 'operations'].forEach(sec => {
+    ['workers', 'aux', 'operations', 'import'].forEach(sec => {
         document.getElementById('view-' + sec).classList.toggle('d-none', sec !== name);
         document.getElementById('nav-' + sec).classList.toggle('active', sec === name);
     });
     if (name === 'operations') {
         loadRatingGroups();
         loadWorkersForOps();
+    } else if (name === 'import') {
+        loadImportHistory();
+        loadIsolationLevel();
     }
 }
 
@@ -44,11 +67,15 @@ function connectWebSocket() {
         badge.textContent = 'WS: подключено';
     };
     ws.onmessage = (event) => {
+        if (!getAuth()) return;
         loadAllAux();
         loadWorkers();
         if (!document.getElementById('view-operations').classList.contains('d-none')) {
             loadRatingGroups();
             loadWorkersForOps();
+        }
+        if (!document.getElementById('view-import').classList.contains('d-none')) {
+            loadImportHistory();
         }
         showToast('Данные обновлены (' + event.data + ')', 'info');
     };
