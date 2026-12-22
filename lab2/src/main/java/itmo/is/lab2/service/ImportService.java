@@ -4,7 +4,6 @@ import itmo.is.lab2.dto.*;
 import itmo.is.lab2.exception.AppException;
 import itmo.is.lab2.model.*;
 import itmo.is.lab2.repository.AuxiliaryRepository;
-import itmo.is.lab2.repository.WorkerRepository;
 
 import javax.ejb.Stateless;
 import javax.inject.Inject;
@@ -21,7 +20,7 @@ import java.util.stream.Collectors;
 public class ImportService {
 
     @Inject private IsolationService isolationService;
-    @Inject private WorkerRepository workerRepo;
+    @Inject private itmo.is.lab2.repository.WorkerRepository workerRepo;
     @Inject private AuxiliaryRepository auxRepo;
     @Inject private Validator validator;
 
@@ -39,8 +38,11 @@ public class ImportService {
             throw new AppException(Status.BAD_REQUEST, "Импортируемый файл пуст (ожидается непустой JSON-массив)");
         }
 
-        Set<String> batchWorkerNames = new HashSet<>();
-        Set<String> batchOrgNames = new HashSet<>();
+        Set<String> batchWorkerKeys = new HashSet<>();
+        Set<String> batchOrgKeys = new HashSet<>();
+        Set<String> batchCoordKeys = new HashSet<>();
+        Set<String> batchLocationKeys = new HashSet<>();
+        Set<String> batchAddressKeys = new HashSet<>();
 
         for (int i = 0; i < items.length; i++) {
             WorkerImportDto item = items[i];
@@ -58,32 +60,43 @@ public class ImportService {
                 throw new AppException(Status.BAD_REQUEST, "Ошибка валидации в записи #" + rowNum + ": " + details);
             }
 
-            // Программная уникальность Worker.name (в БД + внутри файла)
-            String workerName = item.getName().trim();
-            String workerKey = workerName.toLowerCase();
-            if (!batchWorkerNames.add(workerKey) || workerRepo.existsByName(workerName)) {
-                throw new AppException(Status.CONFLICT, "Запись #" + rowNum + ": сотрудник с именем '" + workerName + "' уже существует");
+            // 1. Уникальность Coordinates (x, y)
+            CoordinatesRequest cDto = item.getCoordinates();
+            String coordKey = cDto.getX() + "|" + cDto.getY();
+            if (!batchCoordKeys.add(coordKey) || auxRepo.existsCoordinates(cDto.getX(), cDto.getY())) {
+                throw new AppException(Status.CONFLICT,
+                        "Запись #" + rowNum + ": координаты (" + cDto.getX() + "; " + cDto.getY() + ") уже существуют");
             }
 
-            // Программная уникальность Organization.fullName (если не null)
+            // 2. Уникальность Organization (fullName, type) при fullName != null
             OrganizationImportDto orgDto = item.getOrganization();
             String orgFullName = (orgDto.getFullName() != null && !orgDto.getFullName().isBlank())
                     ? orgDto.getFullName().trim() : null;
             if (orgFullName != null) {
-                String orgKey = orgFullName.toLowerCase();
-                if (!batchOrgNames.add(orgKey) || auxRepo.existsOrganizationByFullName(orgFullName)) {
-                    throw new AppException(Status.CONFLICT, "Запись #" + rowNum + ": организация с названием '" + orgFullName + "' уже существует");
+                String orgKey = orgFullName.toLowerCase() + "|" + orgDto.getType().name();
+                if (!batchOrgKeys.add(orgKey) || auxRepo.existsOrgByFullNameAndType(orgFullName, orgDto.getType())) {
+                    throw new AppException(Status.CONFLICT,
+                            "Запись #" + rowNum + ": организация '" + orgFullName + "' с типом " + orgDto.getType() + " уже существует");
                 }
             }
 
-            // Сохраняем граф вложенных объектов в той же транзакции
+            // 3. Комплексная уникальность Worker (name, position, organization) внутри файла
+            String workerName = item.getName().trim();
+            String workerKey = workerName.toLowerCase() + "|" + item.getPosition().name() + "|"
+                    + (orgFullName != null ? orgFullName.toLowerCase() : "") + "|" + orgDto.getType().name();
+            if (!batchWorkerKeys.add(workerKey)) {
+                throw new AppException(Status.CONFLICT,
+                        "Запись #" + rowNum + ": дубликат сотрудника '" + workerName + "' на должности " + item.getPosition() + " в файле");
+            }
+
             Coordinates coords = new Coordinates();
-            coords.setX(item.getCoordinates().getX());
-            coords.setY(item.getCoordinates().getY());
+            coords.setX(cDto.getX());
+            coords.setY(cDto.getY());
             auxRepo.saveCoordinates(coords);
 
-            Address officialAddr = saveAddress(orgDto.getOfficialAddress());
-            Address postalAddr = orgDto.getPostalAddress() != null ? saveAddress(orgDto.getPostalAddress()) : null;
+            Address officialAddr = saveUniqueAddress(orgDto.getOfficialAddress(), rowNum, batchLocationKeys, batchAddressKeys);
+            Address postalAddr = orgDto.getPostalAddress() != null
+                    ? saveUniqueAddress(orgDto.getPostalAddress(), rowNum, batchLocationKeys, batchAddressKeys) : null;
 
             Organization org = new Organization();
             org.setOfficialAddress(officialAddr);
@@ -95,7 +108,7 @@ public class ImportService {
             auxRepo.saveOrganization(org);
 
             PersonImportDto pDto = item.getPerson();
-            Location pLoc = saveLocation(pDto.getLocation());
+            Location pLoc = saveUniqueLocation(pDto.getLocation(), rowNum, batchLocationKeys);
             Person person = new Person();
             person.setEyeColor(pDto.getEyeColor());
             person.setHairColor(pDto.getHairColor());
@@ -119,15 +132,24 @@ public class ImportService {
         return items.length;
     }
 
-    private Address saveAddress(AddressImportDto dto) {
-        Location town = saveLocation(dto.getTown());
+    private Address saveUniqueAddress(AddressImportDto dto, int rowNum, Set<String> batchLocs, Set<String> batchAddrs) {
+        Location town = saveUniqueLocation(dto.getTown(), rowNum, batchLocs);
+        String addrKey = dto.getZipCode().toLowerCase() + "|" + town.getX() + "|" + town.getY() + "|" + town.getZ();
+        if (!batchAddrs.add(addrKey)) {
+            throw new AppException(Status.CONFLICT, "Запись #" + rowNum + ": дубликат адреса " + dto.getZipCode() + " в файле");
+        }
         Address addr = new Address();
         addr.setZipCode(dto.getZipCode());
         addr.setTown(town);
         return auxRepo.saveAddress(addr);
     }
 
-    private Location saveLocation(LocationRequest req) {
+    private Location saveUniqueLocation(LocationRequest req, int rowNum, Set<String> batchLocs) {
+        String locKey = req.getX() + "|" + req.getY() + "|" + req.getZ();
+        if (!batchLocs.add(locKey) || auxRepo.existsLocation(req.getX(), req.getY(), req.getZ())) {
+            throw new AppException(Status.CONFLICT,
+                    "Запись #" + rowNum + ": локация в точке (" + req.getX() + "; " + req.getY() + "; " + req.getZ() + ") уже существует");
+        }
         Location l = new Location();
         l.setX(req.getX());
         l.setY(req.getY());

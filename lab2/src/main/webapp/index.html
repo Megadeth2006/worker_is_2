@@ -366,9 +366,7 @@
                         <button class="btn btn-sm btn-outline-secondary" onclick="downloadSampleJson()">Скачать пример JSON</button>
                     </div>
                     <div class="card-body">
-                        <p class="small text-muted mb-2">
-                            Вся загрузка выполняется в одной транзакции: при ошибке валидации или нарушении программной уникальности (<code>Worker.name</code> / <code>Organization.fullName</code>) ни один объект не будет создан, а в историю запишется статус <code>FAILED</code>.
-                        </p>
+
                         <div class="input-group">
                             <input type="file" class="form-control" id="importFileInput" accept=".json,application/json">
                             <button class="btn btn-primary" onclick="uploadImportFile()">Загрузить и импортировать</button>
@@ -386,15 +384,13 @@
                         <label class="form-label small">Текущий уровень изоляции для транзакций:</label>
                         <div class="input-group">
                             <select class="form-select" id="isolationSelect">
-                                <option value="READ_COMMITTED">READ_COMMITTED (по умолчанию в PostgreSQL)</option>
-                                <option value="REPEATABLE_READ">REPEATABLE_READ (Snapshot)</option>
-                                <option value="SERIALIZABLE">SERIALIZABLE (полная защита от гонок)</option>
+                                <option value="READ_COMMITTED">READ_COMMITTED</option>
+                                <option value="REPEATABLE_READ">REPEATABLE_READ </option>
+                                <option value="SERIALIZABLE">SERIALIZABLE</option>
                             </select>
                             <button class="btn btn-info" onclick="changeIsolationLevel()">Применить</button>
                         </div>
-                        <div class="small text-muted mt-2">
-                            Используется для проверки поведения системы в Apache JMeter при параллельном создании/обновлении/удалении.
-                        </div>
+
                     </div>
                 </div>
             </div>

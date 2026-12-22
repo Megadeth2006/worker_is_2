@@ -81,23 +81,23 @@ async function loadImportHistory() {
 }
 
 function downloadSampleJson() {
-    const suffix = Math.floor(Math.random() * 100000);
+    const s = Math.floor(Math.random() * 100000);
     const sample = [
         {
-            name: "Импорт Работник А-" + suffix,
+            name: "Импорт Работник А-" + s,
             salary: 120000,
             rating: 7,
             position: "MANAGER",
             status: "HIRED",
-            coordinates: { x: 12.5, y: 45.0 },
+            coordinates: { x: s + 0.5, y: s + 1.0 },
             organization: {
-                fullName: "ООО Импорт-Альфа " + suffix,
+                fullName: "ООО Импорт-Альфа " + s,
                 type: "COMMERCIAL",
                 annualTurnover: 5000000,
                 employeesCount: 80,
                 officialAddress: {
-                    zipCode: "101000",
-                    town: { x: 10, y: 20.5, z: 30.0, name: "Москва" }
+                    zipCode: "10" + s,
+                    town: { x: s + 1, y: s + 2.5, z: s + 3.0, name: "Москва" }
                 },
                 postalAddress: null
             },
@@ -106,28 +106,28 @@ function downloadSampleJson() {
                 hairColor: "YELLOW",
                 weight: 76.5,
                 nationality: "USA",
-                location: { x: 5, y: 6.0, z: 7.0, name: "Главный офис" }
+                location: { x: s + 4, y: s + 5.0, z: s + 6.0, name: "Главный офис" }
             }
         },
         {
-            name: "Импорт Работник Б-" + suffix,
+            name: "Импорт Работник Б-" + s,
             salary: 95000,
             rating: 4,
             position: "HUMAN_RESOURCES",
             status: "REGULAR",
-            coordinates: { x: 3.0, y: 8.5 },
+            coordinates: { x: s + 10.0, y: s + 11.5 },
             organization: {
-                fullName: "ГУП Импорт-Бета " + suffix,
+                fullName: "ГУП Импорт-Бета " + s,
                 type: "GOVERNMENT",
                 annualTurnover: 1200000,
                 employeesCount: 35,
                 officialAddress: {
-                    zipCode: "190000",
-                    town: { x: 1, y: 2.0, z: 3.0, name: "СПб" }
+                    zipCode: "19" + s,
+                    town: { x: s + 7, y: s + 8.0, z: s + 9.0, name: "СПб" }
                 },
                 postalAddress: {
-                    zipCode: "191000",
-                    town: { x: 2, y: 3.0, z: 4.0, name: "СПб Центр" }
+                    zipCode: "19" + (s + 1),
+                    town: { x: s + 12, y: s + 13.0, z: s + 14.0, name: "СПб Центр" }
                 }
             },
             person: {
@@ -135,7 +135,7 @@ function downloadSampleJson() {
                 hairColor: null,
                 weight: 62.0,
                 nationality: "JAPAN",
-                location: { x: 8, y: 9.0, z: 10.0, name: "Филиал" }
+                location: { x: s + 15, y: s + 16.0, z: s + 17.0, name: "Филиал" }
             }
         }
     ];
@@ -143,7 +143,7 @@ function downloadSampleJson() {
     const blob = new Blob([JSON.stringify(sample, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `workers-import-${suffix}.json`;
+    a.download = `workers-import-${s}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
 }

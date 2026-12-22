@@ -80,15 +80,26 @@ public class WorkerRepository {
         return new PageResponse<>(content, page, size, total);
     }
 
-    public boolean existsByName(String name) {
-        Long cnt = em.createQuery("SELECT COUNT(w) FROM Worker w WHERE LOWER(w.name) = LOWER(:name)", Long.class)
-                .setParameter("name", name).getSingleResult();
+    public boolean existsByComposite(String name, Position position, Long orgId) {
+        Long cnt = em.createQuery(
+                        "SELECT COUNT(w) FROM Worker w WHERE LOWER(w.name) = LOWER(:name) AND w.position = :pos AND w.organization.id = :orgId",
+                        Long.class)
+                .setParameter("name", name)
+                .setParameter("pos", position)
+                .setParameter("orgId", orgId)
+                .getSingleResult();
         return cnt > 0;
     }
 
-    public boolean existsByNameAndIdNot(String name, Long id) {
-        Long cnt = em.createQuery("SELECT COUNT(w) FROM Worker w WHERE LOWER(w.name) = LOWER(:name) AND w.id <> :id", Long.class)
-                .setParameter("name", name).setParameter("id", id).getSingleResult();
+    public boolean existsByCompositeAndIdNot(String name, Position position, Long orgId, Long id) {
+        Long cnt = em.createQuery(
+                        "SELECT COUNT(w) FROM Worker w WHERE LOWER(w.name) = LOWER(:name) AND w.position = :pos AND w.organization.id = :orgId AND w.id <> :id",
+                        Long.class)
+                .setParameter("name", name)
+                .setParameter("pos", position)
+                .setParameter("orgId", orgId)
+                .setParameter("id", id)
+                .getSingleResult();
         return cnt > 0;
     }
 

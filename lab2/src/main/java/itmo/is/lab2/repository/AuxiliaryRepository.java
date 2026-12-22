@@ -83,9 +83,89 @@ public class AuxiliaryRepository {
                 .setParameter("id", personId).getSingleResult();
     }
 
-    public boolean existsOrganizationByFullName(String fullName) {
-        Long cnt = em.createQuery("SELECT COUNT(o) FROM Organization o WHERE LOWER(o.fullName) = LOWER(:fn)", Long.class)
-                .setParameter("fn", fullName).getSingleResult();
+    public boolean existsOrgByFullNameAndType(String fullName, OrganizationType type) {
+        Long cnt = em.createQuery(
+                        "SELECT COUNT(o) FROM Organization o WHERE LOWER(o.fullName) = LOWER(:fn) AND o.type = :type",
+                        Long.class)
+                .setParameter("fn", fullName)
+                .setParameter("type", type)
+                .getSingleResult();
+        return cnt > 0;
+    }
+
+    public boolean existsOrgByFullNameAndTypeAndIdNot(String fullName, OrganizationType type, Long id) {
+        Long cnt = em.createQuery(
+                        "SELECT COUNT(o) FROM Organization o WHERE LOWER(o.fullName) = LOWER(:fn) AND o.type = :type AND o.id <> :id",
+                        Long.class)
+                .setParameter("fn", fullName)
+                .setParameter("type", type)
+                .setParameter("id", id)
+                .getSingleResult();
+        return cnt > 0;
+    }
+
+    public boolean existsCoordinates(float x, Float y) {
+        Long cnt = em.createQuery(
+                        "SELECT COUNT(c) FROM Coordinates c WHERE c.x = :x AND c.y = :y",
+                        Long.class)
+                .setParameter("x", x)
+                .setParameter("y", y)
+                .getSingleResult();
+        return cnt > 0;
+    }
+
+    public boolean existsCoordinatesAndIdNot(float x, Float y, Long id) {
+        Long cnt = em.createQuery(
+                        "SELECT COUNT(c) FROM Coordinates c WHERE c.x = :x AND c.y = :y AND c.id <> :id",
+                        Long.class)
+                .setParameter("x", x)
+                .setParameter("y", y)
+                .setParameter("id", id)
+                .getSingleResult();
+        return cnt > 0;
+    }
+
+    public boolean existsLocation(long x, float y, Float z) {
+        Long cnt = em.createQuery(
+                        "SELECT COUNT(l) FROM Location l WHERE l.x = :x AND l.y = :y AND l.z = :z",
+                        Long.class)
+                .setParameter("x", x)
+                .setParameter("y", y)
+                .setParameter("z", z)
+                .getSingleResult();
+        return cnt > 0;
+    }
+
+    public boolean existsLocationAndIdNot(long x, float y, Float z, Long id) {
+        Long cnt = em.createQuery(
+                        "SELECT COUNT(l) FROM Location l WHERE l.x = :x AND l.y = :y AND l.z = :z AND l.id <> :id",
+                        Long.class)
+                .setParameter("x", x)
+                .setParameter("y", y)
+                .setParameter("z", z)
+                .setParameter("id", id)
+                .getSingleResult();
+        return cnt > 0;
+    }
+
+    public boolean existsAddress(String zipCode, Long townId) {
+        Long cnt = em.createQuery(
+                        "SELECT COUNT(a) FROM Address a WHERE LOWER(a.zipCode) = LOWER(:zip) AND a.town.id = :townId",
+                        Long.class)
+                .setParameter("zip", zipCode)
+                .setParameter("townId", townId)
+                .getSingleResult();
+        return cnt > 0;
+    }
+
+    public boolean existsAddressAndIdNot(String zipCode, Long townId, Long id) {
+        Long cnt = em.createQuery(
+                        "SELECT COUNT(a) FROM Address a WHERE LOWER(a.zipCode) = LOWER(:zip) AND a.town.id = :townId AND a.id <> :id",
+                        Long.class)
+                .setParameter("zip", zipCode)
+                .setParameter("townId", townId)
+                .setParameter("id", id)
+                .getSingleResult();
         return cnt > 0;
     }
 

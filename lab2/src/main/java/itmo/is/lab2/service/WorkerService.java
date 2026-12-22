@@ -16,12 +16,11 @@ import java.util.Map;
 @Stateless
 public class WorkerService {
 
-    @Inject
-    private WorkerRepository workerRepo;
+    @Inject private WorkerRepository workerRepo;
+    @Inject private AuxiliaryService auxService;
+    @Inject private IsolationService isolationService;
 
-    @Inject
-    private AuxiliaryService auxService;
-
+   // чтение у нас по дефолту read uncommited
     public PageResponse<Worker> getWorkers(int page, int size, String sortBy, String sortDir, Map<String, String> filters) {
         if (page < 0) page = 0;
         if (size <= 0 || size > 100) size = 10;
@@ -35,31 +34,36 @@ public class WorkerService {
         }
         return w;
     }
-    @Inject private IsolationService isolationService;
+
+    // создание с программной уникальностью (name, position, organization) - SERIALIZABLE (переключается через IsolationConfig для JMeter)
     public Worker createWorker(WorkerRequest req) {
         isolationService.applyCurrentIsolation();
         String trimmedName = req.getName().trim();
-        if (workerRepo.existsByName(trimmedName)) {
-            throw new AppException(Status.CONFLICT, "Сотрудник с именем '" + trimmedName + "' уже существует");
+        if (workerRepo.existsByComposite(trimmedName, req.getPosition(), req.getOrganizationId())) {
+            throw new AppException(Status.CONFLICT,
+                    "Сотрудник '" + trimmedName + "' на должности " + req.getPosition() + " в этой организации уже существует");
         }
         Worker w = new Worker();
         applyRequest(w, req);
         return workerRepo.save(w);
     }
 
+    // обновление с проверкой уникальности - SERIALIZABLE (переключается через IsolationConfig для JMeter)
     public Worker updateWorker(Long id, WorkerRequest req) {
         isolationService.applyCurrentIsolation();
         Worker w = getWorkerById(id);
         String trimmedName = req.getName().trim();
-        if (workerRepo.existsByNameAndIdNot(trimmedName, id)) {
-            throw new AppException(Status.CONFLICT, "Сотрудник с именем '" + trimmedName + "' уже существует");
+        if (workerRepo.existsByCompositeAndIdNot(trimmedName, req.getPosition(), req.getOrganizationId(), id)) {
+            throw new AppException(Status.CONFLICT,
+                    "Сотрудник '" + trimmedName + "' на должности " + req.getPosition() + " в этой организации уже существует");
         }
         applyRequest(w, req);
         return workerRepo.update(w);
     }
 
+    // удаление существующей строки по id - REPEATABLE_READ (защита от lost update)
     public void deleteWorker(Long id) {
-        isolationService.applyCurrentIsolation();
+        isolationService.applyIsolation(IsolationLevel.REPEATABLE_READ);
         Worker w = getWorkerById(id);
         workerRepo.delete(w);
     }
@@ -75,20 +79,14 @@ public class WorkerService {
         w.setPerson(auxService.getPerson(req.getPersonId()));
     }
 
-    //  5 специальных операций через функции БД
-    public List<RatingGroupDto> groupByRating() {
-        return workerRepo.groupByRating();
-    }
+    // читающие спец-функции - READ_COMMITTED
+    public List<RatingGroupDto> groupByRating() { return workerRepo.groupByRating(); }
+    public long countByRating(int rating) { return workerRepo.countByRating(rating); }
+    public List<Integer> getUniqueRatings() { return workerRepo.getUniqueRatings(); }
 
-    public long countByRating(int rating) {
-        return workerRepo.countByRating(rating);
-    }
-
-    public List<Integer> getUniqueRatings() {
-        return workerRepo.getUniqueRatings();
-    }
-
+    // модификация существующей строки по ID - REPEATABLE_READ
     public void moveWorker(long workerId, long newOrgId) {
+        isolationService.applyIsolation(IsolationLevel.REPEATABLE_READ);
         Worker worker = getWorkerById(workerId);
         if (worker.getOrganization().getId().equals(newOrgId)) {
             throw new AppException(Status.BAD_REQUEST, "Сотрудник уже состоит в этой организации");
@@ -98,6 +96,7 @@ public class WorkerService {
     }
 
     public double indexSalary(long workerId, double coeff) {
+        isolationService.applyIsolation(IsolationLevel.REPEATABLE_READ);
         if (coeff <= 0) {
             throw new AppException(Status.BAD_REQUEST, "Коэффициент индексации должен быть больше 0");
         }

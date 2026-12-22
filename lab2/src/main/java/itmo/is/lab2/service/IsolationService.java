@@ -17,10 +17,13 @@ public class IsolationService {
     private IsolationConfig config;
 
     public void applyCurrentIsolation() {
-        String sqlLevel = config.getCurrentLevel().getSql();
+        applyIsolation(config.getCurrentLevel());
+    }
+
+    public void applyIsolation(IsolationLevel level) {
         em.unwrap(Session.class).doWork(conn -> {
             try (Statement st = conn.createStatement()) {
-                st.execute("SET LOCAL TRANSACTION ISOLATION LEVEL " + sqlLevel);
+                st.execute("SET LOCAL TRANSACTION ISOLATION LEVEL " + level.getSql());
             }
         });
     }
